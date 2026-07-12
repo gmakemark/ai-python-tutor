@@ -4,99 +4,365 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Python Tutor</title>
+  
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
-<body class="bg-gray-50">
-  <div class="max-w-6xl mx-auto p-4">
-    <header class="text-center mb-8">
-      <h1 class="text-4xl font-bold text-indigo-600 mb-2">🐍 AI Python Tutor</h1>
-      <p class="text-gray-600">코딩 동아리 고3 학생들을 위한 파이썬 학습 도우미</p>
-    </header>
+  
+  <!-- 한국어 Pretendard 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+  
+  <!-- Highlight.js (VS Code 느낌의 다크 테마 적용) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  
+  <!-- Marked.js (마크다운 파서) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <!-- 사이드바 -->
-      <div class="lg:col-span-1 bg-white rounded-2xl shadow p-6">
-        <h3 class="font-semibold mb-4">학생 수준</h3>
-        <select id="level" class="w-full p-3 border rounded-xl mb-6">
-          <option value="초급">초급</option>
-          <option value="중급" selected>중급</option>
-          <option value="고급">고급</option>
-        </select>
-
-        <div class="space-y-2">
-          <button onclick="setFunction('concept')" class="w-full text-left p-3 hover:bg-indigo-50 rounded-xl flex items-center gap-3">
-            <i class="fas fa-book"></i> 개념 설명
-          </button>
-          <button onclick="setFunction('code')" class="w-full text-left p-3 hover:bg-indigo-50 rounded-xl flex items-center gap-3">
-            <i class="fas fa-code"></i> 코드 설명
-          </button>
-          <button onclick="setFunction('debug')" class="w-full text-left p-3 hover:bg-indigo-50 rounded-xl flex items-center gap-3">
-            <i class="fas fa-bug"></i> 디버깅
-          </button>
-          <button onclick="setFunction('problem')" class="w-full text-left p-3 hover:bg-indigo-50 rounded-xl flex items-center gap-3">
-            <i class="fas fa-question"></i> 연습 문제
-          </button>
-        </div>
-      </div>
-
-      <!-- 메인 채팅 영역 -->
-      <div class="lg:col-span-3 bg-white rounded-2xl shadow p-6">
-        <div id="chat" class="h-96 overflow-y-auto mb-6 space-y-4"></div>
-        
-        <div class="flex gap-3">
-          <input type="text" id="userInput" placeholder="파이썬 질문을 입력하세요..." 
-                 class="flex-1 p-4 border rounded-2xl focus:outline-none focus:border-indigo-500">
-          <button onclick="sendMessage()" 
-                  class="bg-indigo-600 text-white px-8 rounded-2xl hover:bg-indigo-700">
-            보내기
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- Lucide Icons (웹 아이콘 툴킷) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
-    let currentFunction = 'concept';
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
 
-    function setFunction(func) {
-      currentFunction = func;
+  <style>
+    /* 스크롤바 커스텀 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background-color: #94a3b8;
     }
 
-    async function sendMessage() {
-      const input = document.getElementById('userInput');
-      const message = input.value.trim();
-      if (!message) return;
+    /* AI 응답 내 마크다운 렌더링 세부 스타일 */
+    .markdown-body pre {
+      background-color: #1e1e2e !important;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      margin: 0.75rem 0;
+      overflow-x: auto;
+      border: 1px solid #313244;
+    }
+    .markdown-body code {
+      font-family: 'Fira Code', Consolas, Monaco, monospace;
+      font-size: 0.9em;
+    }
+    .markdown-body p {
+      margin-bottom: 0.75rem;
+      line-height: 1.7;
+    }
+    .markdown-body h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+      color: #1e293b;
+    }
+    .markdown-body ul, .markdown-body ol {
+      margin-left: 1.5rem;
+      margin-bottom: 0.75rem;
+      list-style-type: disc;
+    }
+    .markdown-body strong {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+    .markdown-body hr {
+      margin: 1.5rem 0;
+      border-color: #e2e8f0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
 
-      addMessage('user', message);
-      input.value = '';
+  <!-- 헤더 영역 -->
+  <header class="bg-white border-b border-slate-200 py-4 px-6 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-gradient-to-tr from-indigo-500 to-purple-600 rounded-xl text-white shadow-md shadow-indigo-100">
+          <i data-lucide="terminal" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            AI Python Tutor
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">코딩 동아리 학생들을 위한 파이썬 학습 가이드</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center space-x-2 text-xs bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full font-semibold">
+        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+        Gemini 3.5 Flash 구동 중
+      </div>
+    </div>
+  </header>
 
-      const response = await fetch('/api/gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: message,
-          level: document.getElementById('level').value,
-          function: currentFunction
-        })
+  <!-- 메인 서비스 공간 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+    
+    <!-- 사이드바 설정 영역 -->
+    <aside class="md:col-span-1 flex flex-col gap-4">
+      
+      <!-- 학생 정보 세팅 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <label for="level-select" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-500"></i> 학습자 정보
+        </label>
+        <div class="relative">
+          <select id="level-select" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 appearance-none font-medium cursor-pointer transition-all">
+            <option value="입문">입문 (기초 문법 첫걸음)</option>
+            <option value="초급">초급 (조건문/반복문 다지기)</option>
+            <option value="중급" selected>중급 (함수 및 클래스 활용)</option>
+            <option value="고급">고급 (데이터 구조/알고리즘)</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 메뉴 탐색 버튼군 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-1.5">
+        <h3 class="px-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">원하는 튜터링 선택</h3>
+        
+        <button onclick="selectMenu('concept')" id="menu-concept" class="menu-btn active flex items-center space-x-3 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span>개념 설명</span>
+        </button>
+
+        <button onclick="selectMenu('code')" id="menu-code" class="menu-btn flex items-center space-x-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <i data-lucide="code-2" class="w-5 h-5"></i>
+          <span>코드 설명</span>
+        </button>
+
+        <button onclick="selectMenu('debug')" id="menu-debug" class="menu-btn flex items-center space-x-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <i data-lucide="bug" class="w-5 h-5"></i>
+          <span>디버깅</span>
+        </button>
+
+        <button onclick="selectMenu('practice')" id="menu-practice" class="menu-btn flex items-center space-x-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all">
+          <i data-lucide="pencil-ruler" class="w-5 h-5"></i>
+          <span>연습 문제</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 실시간 채팅 세션 -->
+    <section class="md:col-span-3 bg-white rounded-2xl border border-slate-200 flex flex-col shadow-sm overflow-hidden min-h-[500px] md:min-h-[600px]">
+      
+      <!-- 헤더 상태 표시바 -->
+      <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="current-mode-title" class="text-sm font-bold text-slate-700">개념 설명 모드</span>
+        </div>
+        <button onclick="clearChat()" class="text-xs text-slate-400 hover:text-rose-500 font-semibold transition-colors flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 대화 기록 비우기
+        </button>
+      </div>
+
+      <!-- 메시지 대화 로그 -->
+      <div id="chat-log" class="flex-1 p-6 overflow-y-auto space-y-6 custom-scrollbar bg-slate-50/20">
+        <!-- 튜터 첫인사 메시지 -->
+        <div class="flex items-start space-x-3 max-w-[85%]">
+          <div class="flex-shrink-0 w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div class="bg-white border border-slate-100 rounded-2xl px-5 py-4 rounded-tl-none shadow-sm text-sm text-slate-800 markdown-body">
+            <p>반가워! 동아리원들을 위한 똑똑하고 자상한 파이썬 튜터야! 🙋‍♂️</p>
+            <p>파이썬을 독학하거나 실습 문제를 풀며 이해가 가지 않던 부분을 물어보면, 가장 정제된 눈높이에 맞춰서 천천히 해결 방안을 짚어줄게.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 채팅 질문 입력 박스 -->
+      <div class="p-4 border-t border-slate-100 bg-white">
+        <div class="flex items-end space-x-2 bg-slate-50 border border-slate-200 rounded-2xl p-2 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all">
+          <textarea id="chat-input" rows="1" placeholder="파이썬 관련 질문을 적어주세요... (Shift+Enter로 여러 줄 입력 가능)" 
+            class="flex-1 bg-transparent border-0 resize-none max-h-32 focus:ring-0 focus:outline-none px-3 py-2 text-sm text-slate-800 placeholder-slate-400 custom-scrollbar"></textarea>
+          <button id="send-btn" onclick="handleSend()" class="p-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 active:scale-95 transition-all shadow-md shadow-indigo-100 flex items-center justify-center">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Lucide 웹 아이콘 활성화
+    lucide.createIcons();
+
+    let currentMode = 'concept';
+
+    // 사이드 메뉴 버튼 선택 활성화 제어
+    function selectMenu(mode) {
+      currentMode = mode;
+      
+      document.querySelectorAll('.menu-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-indigo-50', 'text-indigo-600');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-50');
       });
 
-      const data = await response.json();
-      addMessage('ai', data.reply);
+      const activeBtn = document.getElementById(`menu-${mode}`);
+      activeBtn.classList.add('bg-indigo-50', 'text-indigo-600');
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-50');
+
+      const titles = {
+        concept: '개념 설명 모드 📖',
+        code: '코드 설명 모드 💻',
+        debug: '디버깅 모드 🐛',
+        practice: '연습 문제 모드 ✏️'
+      };
+      document.getElementById('current-mode-title').innerText = titles[mode];
     }
 
-    function addMessage(sender, text) {
-      const chat = document.getElementById('chat');
-      const div = document.createElement('div');
-      div.className = sender === 'user' ? 'text-right' : 'text-left';
-      div.innerHTML = `
-        <div class="${sender === 'user' ? 'bg-indigo-600 text-white' : 'bg-gray-100'} inline-block max-w-[80%] p-4 rounded-2xl">
-          ${text}
-        </div>
-      `;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
+    // 기본 최초 실행 모드 선택
+    selectMenu('concept');
+
+    function clearChat() {
+      if(confirm("기록된 질의응답을 모두 청소할까?")) {
+        const chatLog = document.getElementById('chat-log');
+        chatLog.innerHTML = `
+          <div class="flex items-start space-x-3 max-w-[85%]">
+            <div class="flex-shrink-0 w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div class="bg-white border border-slate-100 rounded-2xl px-5 py-4 rounded-tl-none shadow-sm text-sm text-slate-800 markdown-body">
+              <p>대화가 처음부터 새로 시작되었어! 언제든 편하게 말 걸어줘.</p>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+      }
     }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // 질의응답 화면 동적 추가
+    function appendMessage(sender, text) {
+      const chatLog = document.getElementById('chat-log');
+      const messageDiv = document.createElement('div');
+      
+      if (sender === 'user') {
+        messageDiv.className = "flex justify-end mb-4";
+        messageDiv.innerHTML = `
+          <div class="max-w-[75%] bg-indigo-600 text-white rounded-2xl px-4 py-2.5 rounded-tr-none shadow-sm text-sm leading-relaxed">
+            ${escapeHtml(text).replace(/\n/g, '<br>')}
+          </div>
+        `;
+      } else {
+        messageDiv.className = "flex items-start space-x-3 max-w-[85%] mb-4";
+        const parsedHTML = marked.parse(text); // 마크다운 파싱 처리
+        messageDiv.innerHTML = `
+          <div class="flex-shrink-0 w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="bot" class="w-4 h-4"></i>
+          </div>
+          <div class="bg-white border border-slate-100 rounded-2xl px-5 py-4 rounded-tl-none shadow-sm text-sm text-slate-800 markdown-body w-full overflow-hidden">
+            ${parsedHTML}
+          </div>
+        `;
+      }
+
+      chatLog.appendChild(messageDiv);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      
+      lucide.createIcons();
+      messageDiv.querySelectorAll('pre code').forEach((el) => {
+        hljs.highlightElement(el); // 코드 블록 컬러링
+      });
+    }
+
+    // 전송 컨트롤러
+    async function handleSend() {
+      const inputArea = document.getElementById('chat-input');
+      const message = inputArea.value.trim();
+      if (!message) return;
+
+      appendMessage('user', message);
+      inputArea.value = '';
+      inputArea.style.height = 'auto';
+
+      const studentLevel = document.getElementById('level-select').value;
+
+      // 대화 로딩 바 렌더링
+      const chatLog = document.getElementById('chat-log');
+      const loadingDiv = document.createElement('div');
+      loadingDiv.id = 'loading-indicator';
+      loadingDiv.className = "flex items-center space-x-2 text-slate-400 text-xs mt-2 pl-12";
+      loadingDiv.innerHTML = `
+        <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-bounce"></span>
+        <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 0.2s"></span>
+        <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 0.4s"></span>
+        <span class="font-semibold text-indigo-500/80">3.5 Flash가 생각을 코드에 대입하고 있어요...</span>
+      `;
+      chatLog.appendChild(loadingDiv);
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      try {
+        const response = await fetch('/api/gemini', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: message,
+            level: studentLevel,
+            mode: currentMode
+          })
+        });
+
+        document.getElementById('loading-indicator').remove();
+
+        if (response.ok) {
+          const data = await response.json();
+          appendMessage('ai', data.reply);
+        } else {
+          appendMessage('ai', "미안해, 답변 데이터를 연결해서 수신하는 중에 사소한 장애가 발생했어. 코드 환경 구성을 확인해봐야 할 것 같아.");
+        }
+      } catch (error) {
+        if(document.getElementById('loading-indicator')) {
+          document.getElementById('loading-indicator').remove();
+        }
+        appendMessage('ai', "앗, 네트워크 문제나 통신 차단으로 인해 튜터가 연결되지 않았어. 새로고침을 시도해봐!");
+        console.error(error);
+      }
+    }
+
+    // 입력 입력창 세부 제어
+    const textarea = document.getElementById('chat-input');
+    textarea.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    textarea.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
   </script>
 </body>
 </html>
